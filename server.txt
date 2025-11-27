@@ -1,0 +1,509 @@
+assignment 1
+import numpy as np
+import pandas as pd
+import os
+def bfs(src,target):
+    queue = []
+    queue.append(src)
+    exp = []
+    while len(queue) > 0:
+        source = queue.pop(0)
+        exp.append(source)
+        print(source)
+        if source==target:
+            print("success")
+            return
+        poss_moves_to_do = []
+        poss_moves_to_do = possible_moves(source,exp)
+        for move in poss_moves_to_do:
+            if move not in exp and move not in queue:
+                queue.append(move)
+
+def possible_moves(state,visited_states):
+    #index of empty spot
+    b = state.index(0)
+    #directions array
+    d = []
+    #Add all the possible directions
+    if b not in [0,1,2]:
+        d.append('u')
+    if b not in [6,7,8]:
+        d.append('d')
+    if b not in [0,3,6]:
+        d.append('l')
+    if b not in [2,5,8]:
+        d.append('r')
+    # If direction is possible then add state to move
+    pos_moves_it_can = []
+    # for all possible directions find the state if that move is played
+    ### Jump to gen function to generate all possible moves in the given directions
+    for i in d:
+        pos_moves_it_can.append(gen(state,i,b))
+    return [move_it_can for move_it_can in pos_moves_it_can if move_it_can not in visited_states]
+
+def gen(state, m, b):
+    temp = state.copy()
+    if m=='d':
+        temp[b+3],temp[b] = temp[b],temp[b+3]
+    if m=='u':
+        temp[b-3],temp[b] = temp[b],temp[b-3]
+    if m=='l':
+        temp[b-1],temp[b] = temp[b],temp[b-1]
+    if m=='r':
+        temp[b+1],temp[b] = temp[b],temp[b+1]
+    # return new state with tested move to later check if "src == target"
+    return temp
+
+src = [1,2,3,4,5,6,0,7,8]
+target = [1,2,3,4,5,6,7,8,0]
+bfs(src, target)
+     
+src = [1,0,3,4,2,6,7,5,8]
+target = [1,2,3,4,5,6,7,8,0]
+bfs(src, target)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+assignment 2
+# Variables (regions)
+variables = ["A", "B", "C", "D"]
+# Domains (possible colors)
+domains = {
+    "A": ["Red", "Green", "Blue"],
+    "B": ["Red", "Green", "Blue"],
+    "C": ["Red", "Green", "Blue"],
+    "D": ["Red", "Green", "Blue"]
+}
+# Constraints: Neighboring regions cannot have the same color
+neighbors = {
+    "A": ["B", "C"],
+    "B": ["A", "C", "D"],
+    "C": ["A", "B", "D"],
+    "D": ["B", "C"]
+}
+# Backtracking Search Algorithm
+def is_valid(assignment, var, value):
+    """Check if assigning value to var is valid according to constraints"""
+    for neighbor in neighbors[var]:
+        if neighbor in assignment and assignment[neighbor] == value:
+            return False
+    return True
+def backtrack(assignment):
+    """Recursive backtracking algorithm"""
+    # If all variables are assigned, return solution
+    if len(assignment) == len(variables):
+        return assignment
+    # Select unassigned variable
+    unassigned = [v for v in variables if v not in assignment]
+    var = unassigned[0]
+    # Try each value in domain
+    for value in domains[var]:
+        if is_valid(assignment, var, value):
+            assignment[var] = value  # assign value
+            result = backtrack(assignment)  # recursive call
+            if result:
+                return result
+            assignment.pop(var)  # undo (backtrack)
+    return None
+# Run CSP Solver
+solution = backtrack({})
+print("Solution:", solution)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+assignment 4
+import heapq
+# Node class to store position, costs and parent
+class Node:
+    def __init__(self, parent=None, position=None):
+        self.parent = parent      # to trace back path
+        self.position = position  # (x, y) coordinates
+        self.g = 0  # cost from start node
+        self.h = 0  # heuristic cost (estimated distance to goal)
+        self.f = 0  # total cost (g + h)
+    def __eq__(self, other):
+        return self.position == other.position  # check if same node
+    def __lt__(self, other):
+        return self.f < other.f  # compare based on f for priority queue
+# A* Search Algorithm
+def astar(grid, start, end):
+    open_list = []    # nodes to be evaluated
+    closed_list = []  # nodes already evaluated
+    start_node = Node(None, start)
+    end_node = Node(None, end)
+    # push start node to open list
+    heapq.heappush(open_list, start_node)
+    # loop until we find goal or run out of nodes
+    while open_list:
+        # Get node with lowest f value
+        current_node = heapq.heappop(open_list)
+        closed_list.append(current_node)
+        # If reached the goal → reconstruct path
+        if current_node == end_node:
+            path = []
+            while current_node:
+                path.append(current_node.position)
+                current_node = current_node.parent
+            return path[::-1]  # reverse path (from start → goal)
+        # Generate neighbors (up, down, left, right)
+        (x, y) = current_node.position
+        neighbors = [(x-1, y), (x+1, y), (x, y-1), (x, y+1)]
+        for next_pos in neighbors:
+            # Check within grid bounds
+            if (next_pos[0] < 0 or next_pos[0] >= len(grid) or
+                next_pos[1] < 0 or next_pos[1] >= len(grid[0])):
+                continue
+            # Check if walkable (0 = free, 1 = obstacle)
+            if grid[next_pos[0]][next_pos[1]] != 0:
+                continue
+            # Create new neighbor node
+            neighbor = Node(current_node, next_pos)
+            # Skip if already evaluated
+            if neighbor in closed_list:
+                continue
+            # Calculate g, h, f
+            neighbor.g = current_node.g + 1  # cost from start
+            neighbor.h = ((neighbor.position[0] - end_node.position[0]) ** 2) + \
+                         ((neighbor.position[1] - end_node.position[1]) ** 2)  # heuristic: squared distance
+            neighbor.f = neighbor.g + neighbor.h
+            # If neighbor is not better, skip
+            if add_to_open(open_list, neighbor):
+                heapq.heappush(open_list, neighbor)
+    return None  # no path found
+# Helper: check if neighbor should be added to open list
+def add_to_open(open_list, neighbor):
+    for node in open_list:
+        # If same node exists and has lower g cost, skip it
+        if neighbor == node and neighbor.g >= node.g:
+            return False
+    return True
+# Example Grid (0 = free, 1 = obstacle)
+grid = [
+    [0, 1, 0, 0, 0],
+    [0, 1, 0, 1, 0],
+    [0, 0, 0, 1, 0],
+    [0, 1, 1, 1, 0],
+    [0, 0, 0, 0, 0]
+]
+start = (0, 0)  # Start node
+end = (4, 4)    # Goal node
+# Run A* algorithm
+path = astar(grid, start, end)
+print("Path found:", path)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+assignment 7
+# Forward Chaining with real statements
+
+rules = [
+    {"conditions": {"It is raining", "I have umbrella"}, "conclusion": "I will go outside"},
+    {"conditions": {"It is raining", "I don't have umbrella"}, "conclusion": "I will stay home"},
+    {"conditions": {"I will go outside"}, "conclusion": "I will be happy"}
+]
+# Initial Facts
+facts = {"It is raining", "I have umbrella"}
+# Goal
+goal = "I will be happy"
+def forward_chaining(rules, facts, goal):
+    derived = True
+    while derived:
+        derived = False
+        for rule in rules:
+            if rule["conditions"].issubset(facts):
+                conclusion = rule["conclusion"]
+                if conclusion not in facts:
+                    print(f"Rule fired: {rule['conditions']} -> {conclusion}")
+                    facts.add(conclusion)
+                    derived = True
+
+                    if conclusion == goal:
+                        print(f"\n Goal '{goal}' has been reached!")
+                        return facts
+    print(f"\n Goal '{goal}' could not be reached.")
+    return facts
+
+# Run Forward Chaining
+final_facts = forward_chaining(rules, facts, goal)
+print("\nFinal Facts:", final_facts)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+assignment 8
+# Backward Chaining Algorithm in Python
+
+# Knowledge Base (Rules + Facts)
+rules = {
+    "cold": [["fever", "cough"]],
+    "flu": [["cold", "body_pain"]],
+    "covid": [["fever", "cough", "loss_of_taste"]],
+    "allergy": [["sneezing", "runny_nose"]],
+}
+
+facts = {"fever", "cough", "body_pain"}   # Known facts
+
+def backward_chaining(goal, visited=None):
+    if visited is None:
+        visited = set()
+
+    # Avoid infinite recursion
+    if goal in visited:
+        return False
+    visited.add(goal)
+
+    # Step 1: If goal is already a fact → success
+    if goal in facts:
+        return True
+
+    # Step 2: Check rules that conclude the goal
+    if goal in rules:
+        for conditions in rules[goal]:
+            # Check if ALL conditions are true
+            if all(backward_chaining(cond, visited) for cond in conditions):
+                return True
+
+    # Step 3: Goal not provable
+    return False
+
+# Example Runs
+goals = ["flu", "covid", "allergy", "cold"]
+for g in goals:
+    result = backward_chaining(g)
+    print(f"Can we prove '{g}'? → {result}")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+assignment 3
+package Assignment_3;
+import java.util.*;
+
+class Person {
+    private String name;
+    private String gender;
+    private Person mother;
+    private Person father;
+    private List<Person> children;
+    
+    public Person(String name, String gender) {
+        this.name = name;
+        this.gender = gender;
+        this.children = new ArrayList<>();
+    }
+    
+    public String getName() { return name; }
+    public String getGender() { return gender; }
+    public Person getMother() { return mother; }
+    public Person getFather() { return father; }
+    public List<Person> getChildren() { return children; }
+    
+    public void setMother(Person mother) { this.mother = mother; }
+    public void setFather(Person father) { this.father = father; }
+    public void addChild(Person child) { children.add(child); }
+}
+
+class FamilyTree {
+    private Map<String, Person> people;
+    
+    public FamilyTree() {
+        this.people = new HashMap<>();
+    }
+    
+    public void addPerson(String name, String gender) {
+        people.put(name, new Person(name, gender));
+    }
+    
+    // Establish parent-child relationship
+    public void addParentChild(String parentName, String childName) {
+        Person parent = people.get(parentName);
+        Person child = people.get(childName);
+        
+        if (parent != null && child != null) {
+            parent.addChild(child);
+            if (parent.getGender().equals("male")) {
+                child.setFather(parent);
+            } else {
+                child.setMother(parent);
+            }
+        }
+    }
+    
+    public List<Person> getChildren(String name) {
+        Person person = people.get(name);
+        return person != null ? person.getChildren() : new ArrayList<>();
+    }
+        public Person getFather(String name) {
+        Person person = people.get(name);
+        return person != null ? person.getFather() : null;
+    }
+        public Person getMother(String name) {
+        Person person = people.get(name);
+        return person != null ? person.getMother() : null;
+    }
+    public List<Person> getSiblings(String name) {
+        Person person = people.get(name);
+        if (person == null) return new ArrayList<>();
+        List<Person> siblings = new ArrayList<>();
+        Person father = person.getFather();
+        Person mother = person.getMother();
+        if (father != null) {
+            for (Person child : father.getChildren()) {
+                if (!child.getName().equals(name)) {
+                    siblings.add(child);
+                }
+            }
+        }
+              return siblings;
+    }
+    // Display family tree
+    public void displayFamilyTree() {
+        for (Person person : people.values()) {
+            System.out.println("\n" + person.getName() + " (" + person.getGender() + ")");
+            
+            if (person.getFather() != null) {
+                System.out.println("  Father: " + person.getFather().getName());
+            }
+            
+            if (person.getMother() != null) {
+                System.out.println("  Mother: " + person.getMother().getName());
+            }
+            
+            if (!person.getChildren().isEmpty()) {
+                System.out.println("  Children: " + 
+                    person.getChildren().stream()
+                         .map(Person::getName)
+                         .collect(java.util.stream.Collectors.joining(", ")));
+            }
+        }
+    }
+}
+
+public class FamilyTreeParser {
+    public static void main(String[] args) {
+        FamilyTree familyTree = new FamilyTree();
+        
+        familyTree.addPerson("John", "male");
+        familyTree.addPerson("Mary", "female");
+        familyTree.addPerson("Tom", "male");
+        familyTree.addPerson("Lisa", "female");
+        familyTree.addPerson("Baby", "male");
+        
+        familyTree.addParentChild("John", "Tom");
+        familyTree.addParentChild("Mary", "Tom");
+        familyTree.addParentChild("John", "Lisa");
+        familyTree.addParentChild("Mary", "Lisa");
+        familyTree.addParentChild("Tom", "Baby");
+        
+        System.out.println("--- COMPLETE FAMILY TREE ---");
+        familyTree.displayFamilyTree();
+        
+        // Query examples
+        System.out.println("\n--- QUERY RESULTS ---");
+        System.out.println("Children of John: " + 
+            familyTree.getChildren("John").stream()
+                     .map(Person::getName)
+                     .collect(java.util.stream.Collectors.joining(", ")));
+        
+        System.out.println("Father of Tom: " + 
+            (familyTree.getFather("Tom") != null ? familyTree.getFather("Tom").getName() : "Unknown"));
+ 
+        System.out.println("Siblings of Lisa: " + 
+            familyTree.getSiblings("Lisa").stream()
+                     .map(Person::getName)
+                     .collect(java.util.stream.Collectors.joining(", ")));
+    }
+}
+
+
+
